@@ -123,9 +123,11 @@ def scan_images(repo):
 
 def page(depth, title, heading, meta, categories, active, items, back_href, back_text, show_ids=False):
     prefix = "../" * depth
+    source_prefix = "../" * (depth - 1)
     links = []
     for cat, count in categories:
-        href = prefix + ("" if cat is None else "cat/%s/" % urllib.parse.quote(cat, safe=""))
+        # category pages live under <source>/cat/, so these links are relative to the source folder, not the site root
+        href = (source_prefix or "./") if cat is None else source_prefix + "cat/%s/" % urllib.parse.quote(cat, safe="")
         cls = "cat on" if (cat or "") == (active or "") else "cat"
         label = "untagged" if cat == "_" else (cat if cat is not None else "全部")
         links.append('<a class="%s" data-name="%s" href="%s"><span>%s</span><span class="n">%d</span></a>' % (
