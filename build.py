@@ -35,6 +35,7 @@ h1{font-size:18px;margin:0;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;padding:12px}
 .tile{position:relative;background:#1c1c21;border-radius:6px;overflow:hidden}
 .tile .ph{position:relative;aspect-ratio:1;overflow:hidden}
+.tile .archive{display:grid;place-content:center;gap:8px;height:100%;box-sizing:border-box;padding:14px;text-align:center;color:var(--dim)}
 .tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block;background:#1c1c21}
 .tile .id{font:12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);padding:4px 6px 5px;text-align:center;word-break:break-all;background:#19191e}
 .tile .id b{color:var(--acc);font-weight:600}
@@ -62,7 +63,10 @@ const grid=document.getElementById('g');let i=0;
 function add(){const n=Math.min(180,ITEMS.length-i);const f=document.createDocumentFragment();
 for(let k=0;k<n;k++){const it=ITEMS[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
 const ph=document.createElement('div');ph.className='ph';
-if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
+if(it.a){const f=document.createElement('div');f.className='archive';
+const title=document.createElement('div');title.textContent=it.a;f.appendChild(title);
+const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);ph.appendChild(f);}
+else if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
 else{const im=document.createElement('img');im.loading='lazy';im.src=u;ph.appendChild(im);}
 d.appendChild(ph);
 if(it.n){const cap=document.createElement('div');cap.className='id';cap.textContent=it.n;d.appendChild(cap);}
@@ -118,6 +122,14 @@ def scan_images(repo):
             continue
         source, name = parts[0], parts[-1]
         by_source.setdefault(source, []).append({"p": rel, "n": name, "v": (vid_root / (rel + ".mp4")).exists()})
+    archives = repo / "budeco" / "archives.json"
+    if archives.is_file():
+        budeco = by_source.setdefault("budeco", [])
+        with_image = {row["n"] for row in budeco}
+        for entry in json.loads(archives.read_text(encoding="utf-8")):
+            if entry["n"] not in with_image:
+                budeco.append(entry)
+        budeco.sort(key=lambda row: row["p"])
     return by_source
 
 
@@ -132,13 +144,16 @@ def page(depth, title, heading, meta, categories, active, items, back_href, back
         label = "untagged" if cat == "_" else (cat if cat is not None else "全部")
         links.append('<a class="%s" data-name="%s" href="%s"><span>%s</span><span class="n">%d</span></a>' % (
             cls, esc(label.lower()), esc(href), esc(label), count))
-    if show_ids:
-        data = json.dumps([{"p": it["p"], "v": 1 if it["v"] else 0, "n": it["n"]} for it in items],
-                          ensure_ascii=False, separators=(",", ":"))
-        jump = '<input id=jump placeholder="输入 id 定位，如 texverse_0282">'
-    else:
-        data = json.dumps([{"p": it["p"], "v": 1 if it["v"] else 0} for it in items], ensure_ascii=False, separators=(",", ":"))
-        jump = ""
+    cards = []
+    for item in items:
+        card = {"p": item["p"], "v": int(bool(item["v"]))}
+        if show_ids:
+            card["n"] = item["n"]
+        if item.get("a"):
+            card.update(a=item["a"], s=item["s"])
+        cards.append(card)
+    data = json.dumps(cards, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    jump = '<input id=jump placeholder="输入 id 定位，如 texverse_0282">' if show_ids else ""
     return """<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
 <title>%(title)s</title><style>%(style)s</style><body>
 <div class=wrap><nav><a class=back href="%(back_href)s">%(back_text)s</a><h2>%(heading)s</h2>
@@ -151,6 +166,17 @@ def page(depth, title, heading, meta, categories, active, items, back_href, back
            jump_box=('<div style="margin-top:10px">%s</div>' % jump) if jump else "")
 
 
+def write_budeco_electronics_alias(categories_root):
+    path = categories_root / "电子产品" / "index.html"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        '<!doctype html><html lang="zh"><meta charset="utf-8"><title>电子产品</title>'
+        '<meta http-equiv="refresh" content="0; url=../electronics/">'
+        '<a href="../electronics/">电子产品</a></html>',
+        encoding="utf-8",
+    )
+
+
 def build(repo, categories_file):
     cats = read_categories([categories_file])
     by_source = scan_images(repo)
@@ -158,7 +184,10 @@ def build(repo, categories_file):
     for source, items in by_source.items():
         per = Counter()
         for it in items:
-            it["c"] = cats.get(it["n"], ("_", source))[0].strip() or "_"
+            fallback = it["p"].split("/")[1] if source == "budeco" else "_"
+            it["c"] = cats.get(it["n"], (fallback, source))[0].strip() or "_"
+            if source == "budeco" and it["c"] == "电子产品":
+                it["c"] = "electronics"
             per[it["c"]] += 1
         counts[source] = per
         per_name = sorted(per.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -178,6 +207,8 @@ def build(repo, categories_file):
                 page(3, "%s · %s" % (source, cat), "%s · %s" % (source, "untagged" if cat == "_" else cat),
                      "%d 个资产" % count, sidebar, cat, sub, "../../../index.html", "total 3d assets", show_ids),
                 encoding="utf-8")
+        if source == "budeco" and "electronics" in per:
+            write_budeco_electronics_alias(out / "cat")
     # the front page: sources, biggest first
     rows = "".join('<a class=row href="%s/index.html"><span>%s</span><span class=n>%d</span></a>' % (
         esc(s), esc(s), sum(counts[s].values())) for s in sorted(counts, key=lambda s: -sum(counts[s].values())))
