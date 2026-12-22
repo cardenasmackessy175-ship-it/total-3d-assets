@@ -1,0 +1,29 @@
+.path-config,.asset-loc button,.path-close{padding:0;background:transparent;border:0;border-radius:3px}
+.path-config{margin-left:14px;font-size:13px}
+.path-config:hover,.asset-loc button:hover,.path-close:hover{background:transparent;color:#c8ddff;text-decoration:underline}
+.asset-loc{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:0 8px;background:#19191e;min-height:34px;color:#acacb5;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
+.asset-loc .asset-name,.asset-loc span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:#c9c9d0;line-height:32px}
+.asset-loc .asset-name:hover{color:var(--acc)}
+.asset-loc .asset-copy,.asset-loc span:last-child{display:flex;align-items:center;flex:none;gap:4px;font:12px/32px -apple-system,Segoe UI,sans-serif}
+.asset-loc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4}
+.asset-loc button:focus-visible{outline:1px solid var(--acc);outline-offset:1px}
+.path-dialog{width:min(480px,92vw);background:#1b1b21;color:var(--ink);border:1px solid #393941;border-radius:12px;padding:0;box-shadow:0 18px 80px #0007}
+.path-dialog form{padding:20px}
+.path-dialog::backdrop{background:#0009}
+.path-head{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.path-close{font-size:24px;line-height:1;width:26px}
+.path-label,.path-dialog label,.path-dialog p,.path-dialog summary{font-size:13px;color:#b0b0bb}
+.path-label{margin-top:16px}
+.path-value,.path-dialog input,#jump{display:block;border:1px solid #34343b;border-radius:6px;background:#121215;color:var(--ink);padding:9px 10px;width:100%;box-sizing:border-box;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.path-value{margin:6px 0 12px;overflow-wrap:anywhere;user-select:all}
+.path-dialog button:not(.path-close){font-size:13px}
+.path-dialog details{margin-top:18px}
+.path-dialog summary{cursor:pointer;color:var(--acc)}
+.path-dialog label{display:block;margin-top:12px}
+.path-dialog input{margin-top:5px}
+.path-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;background:#e9efff;color:#182134;border-radius:8px;padding:8px 14px;opacity:0;font-size:14px;transition:opacity .14s}
+.path-toast.visible{opacity:1}
+#jump{font:13px/18px -apple-system,Segoe UI,sans-serif;padding:6px 9px;max-width:270px}
+.meta .recent{margin-left:14px;cursor:pointer;white-space:nowrap;color:#c5d8f9}
+.recent input{accent-color:var(--acc);vertical-align:-2px;margin:0 5px 0 0}
+@media(max-width:760px){nav{max-height:28vh;overflow:auto;padding-bottom:10px}header{padding:10px 12px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));padding:8px;gap:6px}.asset-loc{padding:0 6px;gap:4px}.asset-loc .asset-name{font-size:11px}.meta .recent,.path-config{margin-left:9px}}

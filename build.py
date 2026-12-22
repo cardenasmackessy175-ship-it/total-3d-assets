@@ -63,6 +63,20 @@ h1{font-size:20px;margin:0;font-weight:600}
 
 GRID_JS = """
 const grid=document.getElementById('g'),more=document.getElementById('more');
+const batch=document.getElementById('recent');
+const batchItems=batch?ITEMS.filter(it=>it.added):[];
+let entries=ITEMS;
+if(batch){
+  const params=new URLSearchParams(location.search);
+  batch.checked=params.get('added')==='20261222';
+  if(batch.checked)entries=batchItems;
+  batch.onchange=()=>{
+    const url=new URL(location.href);
+    if(batch.checked)url.searchParams.set('added','20261222');
+    else url.searchParams.delete('added');
+    location.replace(url);
+  };
+}
 let i=0,observer;
 function thumbnail(ph,url){
   const im=document.createElement('img');
@@ -82,19 +96,21 @@ function thumbnail(ph,url){
   im.src=url;
   ph.appendChild(im);
 }
-function add(){const n=Math.min(180,ITEMS.length-i);const f=document.createDocumentFragment();
-for(let k=0;k<n;k++){const it=ITEMS[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
+function add(){const n=Math.min(180,entries.length-i);const f=document.createDocumentFragment();
+for(let k=0;k<n;k++){const it=entries[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
 const ph=document.createElement('div');ph.className='ph';
 if(it.a){const f=document.createElement('div');f.className='archive';
 const title=document.createElement('div');title.textContent=it.a;f.appendChild(title);
-const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);ph.appendChild(f);}
+if(it.s){const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);}
+else{f.append('暂无预览');}ph.appendChild(f);}
 else if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
 else{thumbnail(ph,u);}
 d.appendChild(ph);
-if(it.n){const cap=document.createElement('div');cap.className='id';cap.textContent=it.n;d.appendChild(cap);}
+if(window.assetPaths)assetPaths.attach(d,it);
+else{const cap=document.createElement('div');cap.className='id';cap.textContent=it.n||it.p.split('/').pop();d.appendChild(cap);}
 f.appendChild(d);}
 grid.appendChild(f);
-if(i>=ITEMS.length){
+if(i>=entries.length){
   more.hidden=true;
   if(observer)observer.disconnect();
 }}
@@ -108,7 +124,7 @@ const q=document.getElementById('q');
 if(q)q.addEventListener('input',()=>{const t=q.value.toLowerCase();document.querySelectorAll('nav a.cat').forEach(a=>{a.style.display=(a.dataset.name||'').includes(t)||a.classList.contains('on')?'':'none';});});
 const j=document.getElementById('jump');
 if(j)j.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=j.value.trim().toLowerCase();if(!t)return;
-const idx=ITEMS.findIndex(it=>(it.n||'').toLowerCase().includes(t));
+const idx=entries.findIndex(it=>(it.n||it.p.split('/').pop()).toLowerCase().includes(t));
 if(idx<0){j.style.borderColor='#b4483c';return;}j.style.borderColor='';
 while(i<=idx)add();
 const el=grid.children[idx];
@@ -150,6 +166,8 @@ def scan_images(repo):
             continue
         source, name = parts[0], parts[-1]
         by_source.setdefault(source, []).append({"p": rel, "n": name, "v": (vid_root / (rel + ".mp4")).exists()})
+    batch = repo / "budeco" / "added-20261222.json"
+    added = set(json.loads(batch.read_text(encoding="utf-8"))) if batch.is_file() else set()
     archives = repo / "budeco" / "archives.json"
     if archives.is_file():
         budeco = by_source.setdefault("budeco", [])
@@ -157,7 +175,9 @@ def scan_images(repo):
         for entry in json.loads(archives.read_text(encoding="utf-8")):
             if entry["n"] not in with_image:
                 budeco.append(entry)
-        budeco.sort(key=lambda row: row["p"])
+        for row in budeco:
+            row["added"] = row["n"] in added
+        budeco.sort(key=lambda row: (not row.get("added"), row["p"]))
     return by_source
 
 
@@ -175,22 +195,27 @@ def page(depth, title, heading, meta, categories, active, items, back_href, back
     cards = []
     for item in items:
         card = {"p": item["p"], "v": int(bool(item["v"]))}
+        if item.get("added"):
+            card["added"] = 1
         if show_ids:
             card["n"] = item["n"]
         if item.get("a"):
             card.update(a=item["a"], s=item["s"])
         cards.append(card)
     data = json.dumps(cards, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    jump = '<input id=jump placeholder="输入 id 定位，如 texverse_0282">' if show_ids else ""
+    recent_count = sum(1 for item in items if item.get("added"))
+    recent = ('<label class=recent><input id=recent type=checkbox>仅看本次新增（%d）</label>' % recent_count) if recent_count else ""
+    jump = '<input id=jump placeholder="输入资产编号，按回车定位">' if show_ids or heading.startswith("budeco") else ""
     return """<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
-<title>%(title)s</title><style>%(style)s</style><body>
+<title>%(title)s</title><style>%(style)s</style><link rel=stylesheet href="%(prefix)snas.css?v=1222"><body>
 <div class=wrap><nav><a class=back href="%(back_href)s">%(back_text)s</a><h2>%(heading)s</h2>
 <input id=q placeholder="筛选分类">%(links)s</nav>
-<main><header><h1>%(heading)s</h1><div class=meta>%(meta)s</div>%(jump_box)s</header>
+<main><header><h1>%(heading)s</h1><div class=meta>%(meta)s%(recent)s</div>%(jump_box)s</header>
 <div class=grid id=g></div><div class=end><button id=more type=button>加载更多</button></div></main></div>
+<script src="%(prefix)slocations.js?v=1222"></script><script src="%(prefix)snas.js?v=1222"></script>
 <script>const ITEMS=%(data)s;const IMG="%(prefix)simg",VID="%(prefix)svid";%(js)s</script></body></html>
 """ % dict(title=esc(title), style=STYLE, back_href=esc(back_href), back_text=esc(back_text), heading=esc(heading),
-           meta=esc(meta), links="".join(links), data=data, prefix=prefix, js=GRID_JS,
+           meta=esc(meta), recent=recent, links="".join(links), data=data, prefix=prefix, js=GRID_JS,
            jump_box=('<div style="margin-top:10px">%s</div>' % jump) if jump else "")
 
 
@@ -244,7 +269,7 @@ def build(repo, categories_file):
     (repo / "index.html").write_text(
         """<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
 <title>total 3d assets</title><style>%(style)s</style><body>
-<header><h1>total 3d assets</h1><div class=meta>%(total)d</div></header><div class=list>%(rows)s</div></body></html>
+<header><h1>total 3d assets</h1><div class=meta>%(total)d</div></header><div class=list>%(rows)s</div><script src="nas.js?v=1222"></script></body></html>
 """ % dict(style=LIST_STYLE, total=total, rows=rows), encoding="utf-8")
     return counts, total
 

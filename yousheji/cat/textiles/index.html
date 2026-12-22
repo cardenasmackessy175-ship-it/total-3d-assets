@@ -30,13 +30,28 @@ button{background:var(--panel);color:var(--acc);border:1px solid var(--line);bor
 button:hover{background:#233149}
 .ph .retry{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content}
 @media(max-width:760px){.wrap{display:block}nav{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
-</style><body>
+</style><link rel=stylesheet href="../../../nas.css?v=1222"><body>
 <div class=wrap><nav><a class=back href="../../../index.html">total 3d assets</a><h2>yousheji · textiles</h2>
 <input id=q placeholder="筛选分类"><a class="cat" data-name="全部" href="../../"><span>全部</span><span class="n">1772</span></a><a class="cat" data-name="people" href="../../cat/people/"><span>people</span><span class="n">870</span></a><a class="cat" data-name="architecture" href="../../cat/architecture/"><span>architecture</span><span class="n">393</span></a><a class="cat" data-name="clothing" href="../../cat/clothing/"><span>clothing</span><span class="n">236</span></a><a class="cat" data-name="objects" href="../../cat/objects/"><span>objects</span><span class="n">89</span></a><a class="cat" data-name="animals" href="../../cat/animals/"><span>animals</span><span class="n">84</span></a><a class="cat" data-name="hair" href="../../cat/hair/"><span>hair</span><span class="n">51</span></a><a class="cat" data-name="untagged" href="../../cat/_/"><span>untagged</span><span class="n">48</span></a><a class="cat on" data-name="textiles" href="../../cat/textiles/"><span>textiles</span><span class="n">1</span></a></nav>
 <main><header><h1>yousheji · textiles</h1><div class=meta>1 个资产</div></header>
 <div class=grid id=g></div><div class=end><button id=more type=button>加载更多</button></div></main></div>
+<script src="../../../locations.js?v=1222"></script><script src="../../../nas.js?v=1222"></script>
 <script>const ITEMS=[{"p":"yousheji/textiles/yousheji_1948","v":0}];const IMG="../../../img",VID="../../../vid";
 const grid=document.getElementById('g'),more=document.getElementById('more');
+const batch=document.getElementById('recent');
+const batchItems=batch?ITEMS.filter(it=>it.added):[];
+let entries=ITEMS;
+if(batch){
+  const params=new URLSearchParams(location.search);
+  batch.checked=params.get('added')==='20261222';
+  if(batch.checked)entries=batchItems;
+  batch.onchange=()=>{
+    const url=new URL(location.href);
+    if(batch.checked)url.searchParams.set('added','20261222');
+    else url.searchParams.delete('added');
+    location.replace(url);
+  };
+}
 let i=0,observer;
 function thumbnail(ph,url){
   const im=document.createElement('img');
@@ -56,19 +71,21 @@ function thumbnail(ph,url){
   im.src=url;
   ph.appendChild(im);
 }
-function add(){const n=Math.min(180,ITEMS.length-i);const f=document.createDocumentFragment();
-for(let k=0;k<n;k++){const it=ITEMS[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
+function add(){const n=Math.min(180,entries.length-i);const f=document.createDocumentFragment();
+for(let k=0;k<n;k++){const it=entries[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
 const ph=document.createElement('div');ph.className='ph';
 if(it.a){const f=document.createElement('div');f.className='archive';
 const title=document.createElement('div');title.textContent=it.a;f.appendChild(title);
-const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);ph.appendChild(f);}
+if(it.s){const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);}
+else{f.append('暂无预览');}ph.appendChild(f);}
 else if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
 else{thumbnail(ph,u);}
 d.appendChild(ph);
-if(it.n){const cap=document.createElement('div');cap.className='id';cap.textContent=it.n;d.appendChild(cap);}
+if(window.assetPaths)assetPaths.attach(d,it);
+else{const cap=document.createElement('div');cap.className='id';cap.textContent=it.n||it.p.split('/').pop();d.appendChild(cap);}
 f.appendChild(d);}
 grid.appendChild(f);
-if(i>=ITEMS.length){
+if(i>=entries.length){
   more.hidden=true;
   if(observer)observer.disconnect();
 }}
@@ -82,7 +99,7 @@ const q=document.getElementById('q');
 if(q)q.addEventListener('input',()=>{const t=q.value.toLowerCase();document.querySelectorAll('nav a.cat').forEach(a=>{a.style.display=(a.dataset.name||'').includes(t)||a.classList.contains('on')?'':'none';});});
 const j=document.getElementById('jump');
 if(j)j.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=j.value.trim().toLowerCase();if(!t)return;
-const idx=ITEMS.findIndex(it=>(it.n||'').toLowerCase().includes(t));
+const idx=entries.findIndex(it=>(it.n||it.p.split('/').pop()).toLowerCase().includes(t));
 if(idx<0){j.style.borderColor='#b4483c';return;}j.style.borderColor='';
 while(i<=idx)add();
 const el=grid.children[idx];
