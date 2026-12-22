@@ -26,14 +26,36 @@ h1{font-size:18px;margin:0;font-weight:600}
 .tile .id b{color:var(--acc);font-weight:600}
 .tile.hit{outline:2px solid var(--acc);outline-offset:-2px}
 .end{text-align:center;color:#666;padding:24px}
+button{background:var(--panel);color:var(--acc);border:1px solid var(--line);border-radius:6px;padding:8px 16px;font:inherit;cursor:pointer}
+button:hover{background:#233149}
+.ph .retry{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content}
 @media(max-width:760px){.wrap{display:block}nav{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
 </style><body>
 <div class=wrap><nav><a class=back href="../../../index.html">total 3d assets</a><h2>texverse · places-travel</h2>
 <input id=q placeholder="筛选分类"><a class="cat" data-name="全部" href="../../"><span>全部</span><span class="n">9832</span></a><a class="cat" data-name="untagged" href="../../cat/_/"><span>untagged</span><span class="n">7086</span></a><a class="cat" data-name="characters-creatures" href="../../cat/characters-creatures/"><span>characters-creatures</span><span class="n">1039</span></a><a class="cat" data-name="uncategorized" href="../../cat/uncategorized/"><span>uncategorized</span><span class="n">438</span></a><a class="cat" data-name="cars-vehicles" href="../../cat/cars-vehicles/"><span>cars-vehicles</span><span class="n">370</span></a><a class="cat" data-name="architecture" href="../../cat/architecture/"><span>architecture</span><span class="n">206</span></a><a class="cat" data-name="art-abstract" href="../../cat/art-abstract/"><span>art-abstract</span><span class="n">122</span></a><a class="cat" data-name="animals-pets" href="../../cat/animals-pets/"><span>animals-pets</span><span class="n">113</span></a><a class="cat" data-name="weapons-military" href="../../cat/weapons-military/"><span>weapons-military</span><span class="n">111</span></a><a class="cat" data-name="people" href="../../cat/people/"><span>people</span><span class="n">109</span></a><a class="cat" data-name="science-technology" href="../../cat/science-technology/"><span>science-technology</span><span class="n">79</span></a><a class="cat" data-name="cultural-heritage-history" href="../../cat/cultural-heritage-history/"><span>cultural-heritage-history</span><span class="n">78</span></a><a class="cat" data-name="electronics-gadgets" href="../../cat/electronics-gadgets/"><span>electronics-gadgets</span><span class="n">52</span></a><a class="cat" data-name="fashion-style" href="../../cat/fashion-style/"><span>fashion-style</span><span class="n">16</span></a><a class="cat" data-name="furniture-home" href="../../cat/furniture-home/"><span>furniture-home</span><span class="n">8</span></a><a class="cat on" data-name="places-travel" href="../../cat/places-travel/"><span>places-travel</span><span class="n">4</span></a><a class="cat" data-name="news-politics" href="../../cat/news-politics/"><span>news-politics</span><span class="n">1</span></a></nav>
 <main><header><h1>texverse · places-travel</h1><div class=meta>4 个资产</div><div style="margin-top:10px"><input id=jump placeholder="输入 id 定位，如 texverse_0282"></div></header>
-<div class=grid id=g></div><div class=end id=end style=display:none>·</div></main></div>
+<div class=grid id=g></div><div class=end><button id=more type=button>加载更多</button></div></main></div>
 <script>const ITEMS=[{"p":"texverse/places-travel/texverse_1487","v":0,"n":"texverse_1487"},{"p":"texverse/places-travel/texverse_1871","v":0,"n":"texverse_1871"},{"p":"texverse/places-travel/texverse_2209","v":0,"n":"texverse_2209"},{"p":"texverse/places-travel/texverse_3792","v":0,"n":"texverse_3792"}];const IMG="../../../img",VID="../../../vid";
-const grid=document.getElementById('g');let i=0;
+const grid=document.getElementById('g'),more=document.getElementById('more');
+let i=0,observer;
+function thumbnail(ph,url){
+  const im=document.createElement('img');
+  im.loading='lazy';
+  let retries=0;
+  im.onerror=()=>{
+    if(retries++<2){
+      setTimeout(()=>{im.src=url;},500*retries+Math.random()*500);
+      return;
+    }
+    const retry=document.createElement('button');
+    retry.className='retry';
+    retry.textContent='重新加载图片';
+    retry.onclick=()=>{retry.remove();thumbnail(ph,url);};
+    im.replaceWith(retry);
+  };
+  im.src=url;
+  ph.appendChild(im);
+}
 function add(){const n=Math.min(180,ITEMS.length-i);const f=document.createDocumentFragment();
 for(let k=0;k<n;k++){const it=ITEMS[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
 const ph=document.createElement('div');ph.className='ph';
@@ -41,13 +63,20 @@ if(it.a){const f=document.createElement('div');f.className='archive';
 const title=document.createElement('div');title.textContent=it.a;f.appendChild(title);
 const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);ph.appendChild(f);}
 else if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
-else{const im=document.createElement('img');im.loading='lazy';im.src=u;ph.appendChild(im);}
+else{thumbnail(ph,u);}
 d.appendChild(ph);
 if(it.n){const cap=document.createElement('div');cap.className='id';cap.textContent=it.n;d.appendChild(cap);}
-grid.appendChild(d);}
-if(i>=ITEMS.length){document.getElementById('end').style.display='block';if(window.ob)window.ob.disconnect();}}
-window.ob=new IntersectionObserver(es=>{if(es[0].isIntersecting)add()},{rootMargin:'1200px'});
-window.ob.observe(document.getElementById('end'));
+f.appendChild(d);}
+grid.appendChild(f);
+if(i>=ITEMS.length){
+  more.hidden=true;
+  if(observer)observer.disconnect();
+}}
+more.addEventListener('click',add);
+if('IntersectionObserver' in window){
+  observer=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))add();},{rootMargin:'1200px'});
+  observer.observe(more);
+}
 add();add();
 const q=document.getElementById('q');
 if(q)q.addEventListener('input',()=>{const t=q.value.toLowerCase();document.querySelectorAll('nav a.cat').forEach(a=>{a.style.display=(a.dataset.name||'').includes(t)||a.classList.contains('on')?'':'none';});});
@@ -55,7 +84,6 @@ const j=document.getElementById('jump');
 if(j)j.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=j.value.trim().toLowerCase();if(!t)return;
 const idx=ITEMS.findIndex(it=>(it.n||'').toLowerCase().includes(t));
 if(idx<0){j.style.borderColor='#b4483c';return;}j.style.borderColor='';
-window.ob.disconnect();
 while(i<=idx)add();
 const el=grid.children[idx];
 if(el){el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),1800);}});

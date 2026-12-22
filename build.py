@@ -41,6 +41,9 @@ h1{font-size:18px;margin:0;font-weight:600}
 .tile .id b{color:var(--acc);font-weight:600}
 .tile.hit{outline:2px solid var(--acc);outline-offset:-2px}
 .end{text-align:center;color:#666;padding:24px}
+button{background:var(--panel);color:var(--acc);border:1px solid var(--line);border-radius:6px;padding:8px 16px;font:inherit;cursor:pointer}
+button:hover{background:#233149}
+.ph .retry{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content}
 @media(max-width:760px){.wrap{display:block}nav{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
 """
 
@@ -59,7 +62,26 @@ h1{font-size:20px;margin:0;font-weight:600}
 """
 
 GRID_JS = """
-const grid=document.getElementById('g');let i=0;
+const grid=document.getElementById('g'),more=document.getElementById('more');
+let i=0,observer;
+function thumbnail(ph,url){
+  const im=document.createElement('img');
+  im.loading='lazy';
+  let retries=0;
+  im.onerror=()=>{
+    if(retries++<2){
+      setTimeout(()=>{im.src=url;},500*retries+Math.random()*500);
+      return;
+    }
+    const retry=document.createElement('button');
+    retry.className='retry';
+    retry.textContent='重新加载图片';
+    retry.onclick=()=>{retry.remove();thumbnail(ph,url);};
+    im.replaceWith(retry);
+  };
+  im.src=url;
+  ph.appendChild(im);
+}
 function add(){const n=Math.min(180,ITEMS.length-i);const f=document.createDocumentFragment();
 for(let k=0;k<n;k++){const it=ITEMS[i++];const d=document.createElement('div');d.className='tile';const u=IMG+'/'+it.p+'.webp';
 const ph=document.createElement('div');ph.className='ph';
@@ -67,13 +89,20 @@ if(it.a){const f=document.createElement('div');f.className='archive';
 const title=document.createElement('div');title.textContent=it.a;f.appendChild(title);
 const link=document.createElement('a');link.href='https://budeco.top/'+it.s+'.html';link.textContent='原帖 · 暂无预览';f.appendChild(link);ph.appendChild(f);}
 else if(it.v){const v=document.createElement('video');v.src=VID+'/'+it.p+'.mp4';v.poster=u;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.controls=true;ph.appendChild(v);}
-else{const im=document.createElement('img');im.loading='lazy';im.src=u;ph.appendChild(im);}
+else{thumbnail(ph,u);}
 d.appendChild(ph);
 if(it.n){const cap=document.createElement('div');cap.className='id';cap.textContent=it.n;d.appendChild(cap);}
-grid.appendChild(d);}
-if(i>=ITEMS.length){document.getElementById('end').style.display='block';if(window.ob)window.ob.disconnect();}}
-window.ob=new IntersectionObserver(es=>{if(es[0].isIntersecting)add()},{rootMargin:'1200px'});
-window.ob.observe(document.getElementById('end'));
+f.appendChild(d);}
+grid.appendChild(f);
+if(i>=ITEMS.length){
+  more.hidden=true;
+  if(observer)observer.disconnect();
+}}
+more.addEventListener('click',add);
+if('IntersectionObserver' in window){
+  observer=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))add();},{rootMargin:'1200px'});
+  observer.observe(more);
+}
 add();add();
 const q=document.getElementById('q');
 if(q)q.addEventListener('input',()=>{const t=q.value.toLowerCase();document.querySelectorAll('nav a.cat').forEach(a=>{a.style.display=(a.dataset.name||'').includes(t)||a.classList.contains('on')?'':'none';});});
@@ -81,7 +110,6 @@ const j=document.getElementById('jump');
 if(j)j.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=j.value.trim().toLowerCase();if(!t)return;
 const idx=ITEMS.findIndex(it=>(it.n||'').toLowerCase().includes(t));
 if(idx<0){j.style.borderColor='#b4483c';return;}j.style.borderColor='';
-window.ob.disconnect();
 while(i<=idx)add();
 const el=grid.children[idx];
 if(el){el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),1800);}});
@@ -159,7 +187,7 @@ def page(depth, title, heading, meta, categories, active, items, back_href, back
 <div class=wrap><nav><a class=back href="%(back_href)s">%(back_text)s</a><h2>%(heading)s</h2>
 <input id=q placeholder="筛选分类">%(links)s</nav>
 <main><header><h1>%(heading)s</h1><div class=meta>%(meta)s</div>%(jump_box)s</header>
-<div class=grid id=g></div><div class=end id=end style=display:none>·</div></main></div>
+<div class=grid id=g></div><div class=end><button id=more type=button>加载更多</button></div></main></div>
 <script>const ITEMS=%(data)s;const IMG="%(prefix)simg",VID="%(prefix)svid";%(js)s</script></body></html>
 """ % dict(title=esc(title), style=STYLE, back_href=esc(back_href), back_text=esc(back_text), heading=esc(heading),
            meta=esc(meta), links="".join(links), data=data, prefix=prefix, js=GRID_JS,
